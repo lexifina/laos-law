@@ -1,0 +1,8 @@
+# ຂໍ້ຕົກລົງ ວ່າດ້ວຍການຄຸ້ມຄອງການພັດທະນາຕົວເມືອງຂອງເມືອງປາກຊັນ
+
+Kind: ຂໍ້ຕົກລົງ (decision)
+Date of the act: 2019-02-28
+Published in the Lao Official Gazette: 2020-09-08
+Responsible body: ແຂວງ ບໍລິຄໍາໄຊ
+Record: https://laoofficialgazette.gov.la/index.php?r=site/display&id=1664
+PDF (Lao): https://laoofficialgazette.gov.la/kcfinder/upload/files/94%E0%BA%82%E0%BA%9A%E0%BA%8A2019.pdf
