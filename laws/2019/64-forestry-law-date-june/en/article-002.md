@@ -1,0 +1,5 @@
+Article 2 (revised) Forests
+Forests are an invaluable national resource with a unique ecology, comprising
+biodiversity, water sources and land with various tree species growing naturally or planted in
+an area of at least zero point five (0.5) hectares and a crown cover of at least 20 percent
+(20%).
