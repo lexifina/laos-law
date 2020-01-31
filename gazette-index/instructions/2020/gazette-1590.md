@@ -1,0 +1,8 @@
+# ຄໍາແນະນໍາ ກ່ຽວກັບການຢັ້ງຢືນແຫຼ່ງກໍາເນີດສິນຄ້າທີ່ໄດ້ຮັບສິດທິພິເສດ
+
+Kind: ຄໍາແນະນໍາ (instruction)
+Date of the act: 2020-01-31
+Published in the Lao Official Gazette: 2020-02-20
+Responsible body: ກະຊວງ ອຸດສາຫະກຳ ແລະ ການຄ້າ
+Record: https://laoofficialgazette.gov.la/index.php?r=site/display&id=1590
+PDF (Lao): https://laoofficialgazette.gov.la/kcfinder/upload/files/0118%E0%BA%AD%E0%BA%842020.pdf
