@@ -1,0 +1,8 @@
+# ດຳລັດ ວ່າດ້ວຍການຄຸ້ມຄອງໃບເກັບເງິນ
+
+Kind: ດໍາລັດ (decree)
+Date of the act: 2022-08-29
+Published in the Lao Official Gazette: 2022-09-19
+Responsible body: ກະຊວງ ການເງິນ
+Record: https://laoofficialgazette.gov.la/index.php?r=site/display&id=1926
+PDF (Lao): https://laoofficialgazette.gov.la/kcfinder/upload/files/297%E0%BA%A5%E0%BA%9A%2029.8.2022.pdf

@@ -1,0 +1,8 @@
+# ດໍາລັດ ວ່າດ້ວຍຄ່າແຮງງານຂອງຜູ້ແກ້ໄຂຂໍ້ຂັດແຍ່ງທາງດ້ານເສດຖະກິດ
+
+Kind: ດໍາລັດ (decree)
+Date of the act: 2022-08-29
+Published in the Lao Official Gazette: 2022-09-30
+Responsible body: ກະຊວງ ຍຸຕິທໍາ
+Record: https://laoofficialgazette.gov.la/index.php?r=site/display&id=1932
+PDF (Lao): https://laoofficialgazette.gov.la/kcfinder/upload/files/294%E0%BA%A5%E0%BA%9A29.8.2022.pdf
