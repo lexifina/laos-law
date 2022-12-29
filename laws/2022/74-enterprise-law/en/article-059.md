@@ -1,0 +1,4 @@
+Article 59 Dissolution by partner agreement
+
+An ordinary partnership may be dissolved at any time by
+unanimous agreement of all partners.
