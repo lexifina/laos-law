@@ -1,0 +1,8 @@
+# ຄຳແນະນຳວ່າດ້ວຍ ຜະລິດຕະພັນປະກັນໄພ
+
+Kind: ຄໍາແນະນໍາ (instruction)
+Date of the act: 2023-12-12
+Published in the Lao Official Gazette: 2024-01-31
+Responsible body: ກະຊວງ ການເງິນ
+Record: https://laoofficialgazette.gov.la/index.php?r=site/display&id=2194
+PDF (Lao): https://laoofficialgazette.gov.la/kcfinder/upload/files/3991.pdf
