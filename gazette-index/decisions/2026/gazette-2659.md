@@ -1,0 +1,8 @@
+# ຂໍ້ຕົກລົງວ່າດ້ວຍ ການຈັດປະເພດ ແລະ ການຈົດທະບຽນຄວາມສ່ຽງຂອງເຂື່ອນ
+
+Kind: ຂໍ້ຕົກລົງ (decision)
+Date of the act: 2026-10-19
+Published in the Lao Official Gazette: 2026-11-09
+Responsible body: ກະຊວງ ອຸດສາຫະກຳ ແລະ ການຄ້າ
+Record: https://laoofficialgazette.gov.la/index.php?r=site/display&id=2659
+PDF (Lao): https://laoofficialgazette.gov.la/kcfinder/upload/files/3880-19-10-2026_0001.pdf
