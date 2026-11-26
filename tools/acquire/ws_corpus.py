@@ -162,6 +162,28 @@ def kind_of(title):
     return None, None
 
 
+# acts held only from WIPO Lex (English title only): the Lao title words that name each, checked by hand
+MANUAL = {
+    'laws/2004/05-17-civil-procedure': 'ການດໍາເນີນຄະດີແພ່ງ',
+    'laws/2004/05-15-criminal-procedure': 'ການດໍາເນີນຄະດີອາຍາ',
+    'laws/2001/02-telecommunications': 'ໂທລະຄົມມະນາຄົມ',
+    'laws/2005/05-19-tax': 'ສ່ວຍສາອາກອນ',
+    'laws/2005/05-20-customs-amended': 'ພາສີ',
+    'laws/2004/10-22-promotion-foreign-investment': 'ການສົ່ງເສີມການລົງທຶນຕ່າງປະເທດ',
+    'laws/1990/03-27-property': 'ກໍາມະສິດ',
+    'laws/2023/50-intellectual-property-amended': 'ຊັບສິນທາງປັນຍາ',
+}
+def similar(a, b):
+    import difflib
+    def k2(s):
+        s = key(s)
+        for w in ('ການ', 'ແລະ', 'ລາວ', 'ແຫ່ງຊາດ'):
+            s = s.replace(nfc(w), '')
+        return s.replace('ຣ', 'ຼ').replace('ຫລ', 'ຫຼ')
+    x, y = k2(a), k2(b)
+    return bool(x and y) and (x in y or y in x or difflib.SequenceMatcher(None, x, y).ratio() >= 0.75)
+
+
 gz_by_date = {}
 for o in gz:
     d = ns['dmy'](o['date'])
@@ -192,18 +214,51 @@ for f in sorted(glob.glob(os.path.join(ROOT, 'raw', 'wikisource', '*.json'))):
     text = clean_wiki(p['text'])
     # the page's own heading line repeats the title with its date: it is Wikisource's, not the law's
     body_only = '\n'.join(ln for ln in text.split('\n') if not ln.rstrip().endswith(m.group(0).strip()))
+    basis = 'the date of the act as its own text states it; the source records no separate commencement day'
     if date not in stated_dates(body_only):
-        hold('the text does not state the date in the page title', date=date); continue
+        # approved by Alan 2026-11-26: date by the page heading when the law text states no date, provided the
+        # heading's date agrees with the page title and nothing (the text's own dates, the Gazette list) conflicts
+        heads = [f'{int(c):04d}-{int(b):02d}-{int(a):02d}' for a, b, c in
+                 re.findall(r'(?m)^[.\s]*\S[^\n]*?(\d{1,2})-(\d{1,2})-(\d{4})\s*$', nfc(p['text'])[:600])]
+        if not heads:
+            hold('no page heading with a date', date=date); continue
+        if any(h != date for h in heads):
+            hold('the page heading date conflicts with the page title: ' + ', '.join(heads), date=date); continue
+        own = stated_dates(body_only)
+        signed = [d for d in own if d[:4] == date[:4] and d != date]
+        if signed:
+            hold('the text states another date of the same year: ' + ', '.join(sorted(signed)), date=date); continue
+        amended = 'ປັບປຸງ' in name
+        # the Gazette list holds current laws only: an entry of the same title in another year is another version;
+        # one within a year of the heading date but on another day is a conflict
+        clash = [o for o in gz if ns['TYPE_FOLDER'].get(o['type'], ('',))[0] == folder and key(o['title']) == key(name)
+                 and (('ປັບປຸງ' in nfc(o['title'])) == amended) and ns['dmy'](o['date']) != date
+                 and abs(int(ns['dmy'](o['date'])[:4]) - int(date[:4])) <= 1]
+        if clash:
+            hold('the Gazette list gives this law another date: ' + ', '.join(f"{ns['dmy'](o['date'])} ({o['title'][:40]})" for o in clash), date=date); continue
+        basis = 'Lao Wikisource page heading (law text states no date)'
     # identify the act on the Gazette list: same date, same Lao title
     g = [o for o in gz_by_date.get(date, []) if ns['TYPE_FOLDER'].get(o['type'], ('',))[0] == folder
          and key(o['title']) and (key(o['title']).startswith(key(name)) or key(name).startswith(key(o['title'])))]
     number = ns['lao_number'](g[0]['title']) if len(g) == 1 else None
+    # an act held under the same Lao title within a year: official Lao text held, or a date conflict
+    near = [a for a in corpus if a['path'].split('/')[0] == folder and a.get('title_lo') and key(a['title_lo']) == key(name)
+            and abs(int(a['date'][:4]) - int(date[:4])) <= 1]
+    if any('lo' in a['langs'] for a in near):
+        hold('official Lao text already held: ' + ', '.join(a['path'] for a in near if 'lo' in a['langs']), date=date); continue
+    if any(a['date'] != date for a in near):
+        hold('a held act of the same title has another date: ' + ', '.join(f"{a['path']} {a['date']}" for a in near), date=date); continue
     on_day = [a for a in corpus if a['path'].split('/')[0] == folder and a['date'] == date]
+    manual = [a for a in on_day if MANUAL.get(a['path']) and nfc(MANUAL[a['path']]) in key(name)]
     if number:
         same = [a for a in on_day if (a.get('number') or '').lstrip('0') == number.lstrip('0')]
+    elif manual:
+        same = manual
     else:
-        same = [a for a in on_day if a.get('title_lo') and key(a['title_lo']) == key(name)]
-        if not same and on_day:
+        same = [a for a in on_day if a.get('title_lo') and similar(a['title_lo'], name)]
+        unknown = [a for a in on_day if not a.get('title_lo') and a['path'] not in MANUAL]
+        if not same and unknown:
+            on_day = unknown
             hold('not identified: held acts share its date (' + ', '.join(a['path'] for a in on_day) + ') and the Gazette list does not name it', date=date)
             continue
     if len(same) > 1:
@@ -238,7 +293,7 @@ for f in sorted(glob.glob(os.path.join(ROOT, 'raw', 'wikisource', '*.json'))):
                     title_en=(same[0].get('title_en') if same else None), issuer=None,
                     gazette_date=ns['dmy'](g[0]['gazette']) if len(g) == 1 else None,
                     page=(f"https://laoofficialgazette.gov.la/index.php?r=site/display&id={g[0]['id']}" if len(g) == 1 else None),
-                    in_force_basis='the date of the act as its own text states it; the source records no separate commencement day',
+                    in_force_basis=basis,
                     langs={'lo': dict(articles=n, source=url, source_name='Lao Wikisource', secondary=True,
                                       text_source='Lao Wikisource transcription (wiki markup and the page outline removed; text otherwise unchanged)',
                                       body='Lao text from the Lao Wikisource transcription of the law, a secondary copy: no official '
