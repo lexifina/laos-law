@@ -274,6 +274,48 @@ def main():
             held.append(dict(source='gazette', id=o['id'], title=o['title'], type=o['type'], date=date,
                              reason='scan without a text layer'))
 
+    # --- National Assembly law PDFs: dated by matching the Lao title against the Gazette's list
+    def norm(t):
+        t = re.sub(r'[​\s\-–()]+', '', html.unescape(t or ''))
+        t = re.sub(r'^[0-9.]+', '', t)
+        return t
+    gz_laws = {}
+    for o in gz:
+        if o['type'] == 'ກົດໝາຍ':
+            gz_laws.setdefault(norm(re.sub(r'\(ສະບັບປັບປຸງ.*?\)', '', o['title'])), []).append(o)
+    na_meta = {str(x['id']): x for x in json.load(open(os.path.join(RAW, 'na_media.json'), encoding='utf8'))}
+    for f in sorted(glob.glob(os.path.join(RAW, 'na_files', '*.pdf'))):
+        x = na_meta.get(os.path.basename(f)[:-4])
+        if not x:
+            continue
+        t, pages = pdf_text(f)
+        if t is None:
+            continue
+        kind, q = classify_text(t, pages)
+        cls_log[f'na/{x["id"]}'] = dict(kind=kind, **q)
+        if kind not in ('lo', 'en'):
+            continue
+        title = html.unescape(x['title'])
+        tn = norm(re.sub(r'\b(19|20)\d\d\b.*$', '', title))
+        cands = [o for k, v in gz_laws.items() for o in v if k and tn and (k.startswith(tn) or tn.startswith(k))]
+        m = re.search(r'\b(19|20)\d\d\b', title)
+        if m:
+            cands = [o for o in cands if dmy(o['date'])[:4] == m.group(0)] or cands
+        if len(cands) != 1:
+            held.append(dict(source='na', id=x['id'], title=title, type='ກົດໝາຍ', date='',
+                             reason='text layer usable but no single dated match on the Gazette list'))
+            continue
+        o = cands[0]
+        date = dmy(o['date'])
+        meta = dict(type='ກົດໝາຍ', date=date, title_lo=o['title'], number=lao_number(o['title']) or lao_number(t[:3000]),
+                    agency='ສະພາແຫ່ງຊາດ', gazette_date=dmy(o['gazette']),
+                    page=f"https://laoofficialgazette.gov.la/index.php?r=site/display&id={o['id']}")
+        if not meta['number'] and kind == 'en':
+            meta['number'] = en_number(t)
+        match = [k for k, a in acts.items() if k[0] == 'laws' and k[1] == date]
+        key = match[0] if len(match) == 1 else ('laws', date, meta['number'] or '')
+        add(key, meta, kind, clean_lines(t), x['url'], 'National Assembly')
+
     # --- split, assign paths
     out = []
     used = set()

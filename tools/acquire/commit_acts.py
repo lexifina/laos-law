@@ -4,8 +4,8 @@ import json, os, sys, subprocess, re, calendar, datetime
 
 ROOT, REPO = sys.argv[1], sys.argv[2]
 corpus = json.load(open(os.path.join(ROOT, 'corpus.json'), encoding='utf8'))
-existing = set(subprocess.run(['git', '-C', REPO, 'ls-tree', '-d', '-r', '--name-only', 'HEAD'],
-                              capture_output=True, text=True, encoding='utf8').stdout.split('\n'))
+existing_files = set(subprocess.run(['git', '-C', REPO, '-c', 'core.quotepath=off', 'ls-tree', '-r', '--name-only', 'HEAD'],
+                                    capture_output=True, text=True, encoding='utf8').stdout.split('\n'))
 LANG_NAME = {'lo': 'Lao', 'en': 'English'}
 
 
@@ -56,7 +56,16 @@ def message(a):
 
 
 def main():
-    todo = [a for a in corpus if a['path'] not in existing]
+    todo = []
+    for a in corpus:
+        new = {k: v for k, v in a['files'].items() if k not in existing_files}
+        if not new:
+            continue
+        if len(new) < len(a['files']):
+            # an act already on record gains a text in another language: commit only the new files
+            langs = {l for l in a['langs'] if any(k.startswith(a['path'] + ('/en/' if l == 'en' else '/')) and ('/en/' in k) == (l == 'en') for k in new)}
+            a = dict(a, files=new, langs={l: v for l, v in a['langs'].items() if l in langs} or a['langs'])
+        todo.append(a)
     todo.sort(key=lambda a: (a['date'], a['path']))
     if not todo:
         print('nothing to do')
