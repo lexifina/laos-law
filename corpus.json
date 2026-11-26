@@ -1,0 +1,19 @@
+{
+ "corpus": "la/national/acts",
+ "label": "Laos",
+ "language": "lo",
+ "also": "en",
+ "acts": 387,
+ "record_from": "1994-11-25",
+ "record_to": "2026-10-28",
+ "folders": [
+  "codes",
+  "decisions",
+  "decrees",
+  "instructions",
+  "laws",
+  "orders",
+  "presidential-edicts",
+  "regulations"
+ ]
+}

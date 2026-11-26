@@ -75,3 +75,12 @@ The commit messages are written by `build.py` from the source data.
 
 Model use at data-build time:
 - none
+
+## Law text (added 2026-11-26)
+
+`tools/acquire/` holds the scripts that added the act texts: `ltp_fetch.py` (Lao Trade Portal list, pages and PDFs, 4 requests in flight), `crawl_index.py` and `gz_fetch.py` (Lao Official Gazette index and PDFs, 3 in flight), `na_media.py` and `na_fetch.py` (National Assembly PDFs), `make_corpus.py` (text layer, quality gate, article split) and `commit_acts.py` (one commit per act with git fast-import). The layout is in [`STRUCTURE.md`](STRUCTURE.md).
+
+- Text: PyMuPDF reads each PDF's text layer. A PDF with less than about 150 characters a page is a scan and is not used. Lao text is used only when no combining mark stands without a base letter, Pali-only letters are under 0.05%, and the vowels ຸ/ູ make up more than 0.6% of Lao letters (a glyph map that drops them fails); otherwise it is held. No OCR, no model.
+- Articles: lines beginning `Article N` (English) or `ມາດຕາ N` (Lao); the longest chain of rising numbers from article 1 is taken, so a table of contents is passed over. Text before Article 1 is `preamble.md`; an act with no such chain is kept whole as `text.md`. Page-number lines are dropped; nothing else is changed.
+- Dates: each act on the date its source lists, noon Asia/Vientiane, with `In-force-basis:` saying so; the author is the act.
+- The Gazette and Trade Portal copies of one act are merged by kind, date and number; a few acts may still appear twice under different numbers.

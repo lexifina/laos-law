@@ -1,0 +1,87 @@
+"""Append one commit per act version to <repo>'s main with git fast-import.
+usage: python commit_acts.py <root> <repo>   (skips acts whose path already exists at HEAD)"""
+import json, os, sys, subprocess, re, calendar, datetime
+
+ROOT, REPO = sys.argv[1], sys.argv[2]
+corpus = json.load(open(os.path.join(ROOT, 'corpus.json'), encoding='utf8'))
+existing = set(subprocess.run(['git', '-C', REPO, 'ls-tree', '-d', '-r', '--name-only', 'HEAD'],
+                              capture_output=True, text=True, encoding='utf8').stdout.split('\n'))
+LANG_NAME = {'lo': 'Lao', 'en': 'English'}
+
+
+def ts(date):
+    y, m, d = map(int, date.split('-'))
+    return calendar.timegm(datetime.datetime(y, m, d, 5, 0, 0).timetuple())  # 12:00 +0700
+
+
+def author(a):
+    name = (a.get('title_lo') or a.get('title_en') or a['path']).replace('<', '(').replace('>', ')').replace('\n', ' ')
+    name = re.sub(r'\s+', ' ', name).strip()[:140]
+    em = re.sub(r'[^a-z0-9]+', '-', a['path'].lower()).strip('-')
+    return f'{name} <{em}@laos-law.invalid>'
+
+
+def message(a):
+    title = a.get('title_en') if a.get('title_en') and 'lo' not in a['langs'] else (a.get('title_lo') or a.get('title_en'))
+    parts = []
+    for l, v in sorted(a['langs'].items()):
+        parts.append(f"{v['articles']} articles ({LANG_NAME[l]})" if v['articles'] else f"whole text ({LANG_NAME[l]})")
+    subj = f"{a['path']}: {', '.join(parts)}"
+    body = [subj, '']
+    if a.get('title_lo'):
+        body.append(a['title_lo'])
+    if a.get('title_en'):
+        body.append(a['title_en'])
+    body.append('')
+    for l, v in sorted(a['langs'].items()):
+        what = 'Lao text' if l == 'lo' else 'English translation'
+        body.append(f"{what} from the text layer of the PDF published by the {v['source_name']}.")
+    body.append('')
+    tr = [f"Law: {a.get('title_lo') or a.get('title_en')}", f"Kind: {a['kind']}", f"Enacted: {a['date']}"]
+    if a.get('gazette_date'):
+        tr.append(f"Published: {a['gazette_date']}")
+    tr += [f"In-force: {a['date']}",
+           'In-force-basis: date of the act as the source lists it; the source records no separate commencement day']
+    if a.get('number'):
+        tr.append(f"Number: {a['number']}")
+    if a.get('issuer'):
+        tr.append(f"Issued-by: {a['issuer']}")
+    if a.get('page'):
+        tr.append(f"Source: {a['page']}")
+    for l, v in sorted(a['langs'].items()):
+        tr.append(f"Source-{l}: {v['source']}")
+        tr.append(f"Text-source-{l}: publisher PDF text layer" + (' (English translation)' if l == 'en' else ''))
+    tr.append('Language: ' + ', '.join(sorted(a['langs'])))
+    return '\n'.join(body + tr) + '\n'
+
+
+def main():
+    todo = [a for a in corpus if a['path'] not in existing]
+    todo.sort(key=lambda a: (a['date'], a['path']))
+    if not todo:
+        print('nothing to do')
+        return
+    p = subprocess.Popen(['git', '-C', REPO, 'fast-import', '--quiet', '--done'], stdin=subprocess.PIPE)
+    w = p.stdin
+    first = True
+    for a in todo:
+        t = ts(a['date'])
+        msg = message(a).encode('utf8')
+        w.write(b'commit refs/heads/main\n')
+        w.write(f"author {author(a)} {t} +0700\n".encode('utf8'))
+        w.write(f"committer Lexifina <laos-law@lexifina.com> {t} +0700\n".encode('utf8'))
+        w.write(b'data %d\n' % len(msg) + msg + b'\n')
+        if first:
+            w.write(b'from refs/heads/main^0\n')
+            first = False
+        for path, content in sorted(a['files'].items()):
+            data = content.encode('utf8')
+            w.write(f'M 100644 inline {path}\n'.encode('utf8'))
+            w.write(b'data %d\n' % len(data) + data + b'\n')
+    w.write(b'done\n')
+    w.close()
+    rc = p.wait()
+    print('fast-import rc', rc, 'commits', len(todo))
+
+
+main()

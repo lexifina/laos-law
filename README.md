@@ -5,13 +5,13 @@
 <img alt="Lao law in this repository: what it holds, changes by the year they took effect, completeness against the official sources, and the correctness of what is held" src="data/effort-light.svg" width="880">
 </picture>
 
-Laos's law as a git history, on the design every country here shares: one file per entry, one commit per version on the day it took effect, and the record that made each change as the commit's author. For now it holds no law text, only facts: catalogues of the laws of Laos and Laos's actions on treaties. `git blame` names the day's record behind every line; `git log` lists every entry for a law or a treaty; picking a date gives the record as it stood that day.
+Laos's law as a git history, on the design every country here shares: one file per entry, one commit per version on the day it took effect, and the record that made each change as the commit's author. It holds the text of 387 acts, one file per article, beside catalogues of the laws of Laos and Laos's actions on treaties. `git blame` names the day's record behind every line; `git log` lists every entry for a law or a treaty; picking a date gives the record as it stood that day.
 
 Part of [lexifina/global-law](https://github.com/lexifina/global-law), one git history for every country's law: this is Laos's national law, which global-law reads at `laos/national/acts/`.
 
-**What is in it now:** no law text. [`catalogue-gazette/`](catalogue-gazette/README.md) lists the 182 current laws on the Lao Official Gazette's list of all laws, the Constitution as revised in 2025 among them, each with its Lao title, number, date of the law (10 October 1998 to 26 June 2025), Gazette publication day and responsible body; [`catalogue/`](catalogue/README.md) lists 26 laws and other acts recorded by WIPO Lex, with their titles and dates (1990 to 2023). [`treaties/`](treaties/README.md) records 56 actions on 44 multilateral treaties deposited with the UN Secretary-General (30 accessions, 13 signatures, 11 ratifications and 2 acceptances), from 17 May 1950 to 26 September 2019, and [`wipo-treaties/`](wipo-treaties/README.md) Laos's part in 51 treaties as WIPO Lex records it. [`legal-system/`](legal-system/README.md) holds a few facts from Wikidata. [`data/laws.csv`](data/laws.csv) lists the 234 records the commits are credited to; [`REPRODUCE.md`](REPRODUCE.md) says how the files were made.
+**What is in it now:** the text of 387 acts, 11,357 files, dated 1994 to 2026: the Civil Code (629 articles) and the Penal Code (423 articles) in [`codes/`](codes/), 51 laws in [`laws/`](laws/), 35 decrees, 3 presidential edicts, 127 decisions, 113 instructions, 32 orders and 24 regulations, each in its folder by year ([`STRUCTURE.md`](STRUCTURE.md)). 44 acts are in Lao; 380 have the English translation published beside them (under `en/`), most of them in English only. The catalogues are unchanged: [`catalogue-gazette/`](catalogue-gazette/README.md) lists the 182 current laws on the Lao Official Gazette's list, [`catalogue/`](catalogue/README.md) 26 WIPO Lex entries, [`treaties/`](treaties/README.md) and [`wipo-treaties/`](wipo-treaties/README.md) Laos's treaty actions. [`data/acts.csv`](data/acts.csv) lists every act and its sources; [`data/held.csv`](data/held.csv) the 344 acts held back.
 
-**Why there is no law text.** The only official text found, the Constitution (2015 revised edition) on the Lao Official Gazette ([laoofficialgazette.gov.la](https://laoofficialgazette.gov.la/)), is a scan of pages with no text layer. An OCR attempt with the Lao model lost vowel and tone marks in many words, so its output is not a faithful copy and was not published. The next step is a text copy from the Gazette or the National Assembly, or OCR proof-read against the scans.
+**What is missing, and why.** Only text layers the publishers put in their PDFs are taken; nothing is OCR'd. The Constitution (1991, 2003, 2015 and 2025 editions on the Lao Official Gazette) and most Lao originals are scans with no text layer, and some Lao PDFs use legacy fonts or glyph maps that drop vowel marks, so their text would not be a faithful copy: these are held and listed in `data/held.csv`.
 
 Each entry is one file: `catalogue-gazette/law-2013-12-24-43.md` is the Labour Law (amended), No. 43 of 24 December 2013, and `catalogue-gazette/law-2025-03-20-77.md` the Constitution as revised in 2025, No. 77; `catalogue/law-22043.md` is WIPO Lex's entry for the Constitution. Each UN treaty is one file named from its number in the UN Treaty Collection: `treaties/treaty-iv-4.md` is the International Covenant on Civil and Political Rights (IV-4).
 
@@ -64,7 +64,7 @@ Each day's entries are credited to a record named for that day (`Catalogue-gazet
 
 ## What it does not show
 
-- **Law text.** Neither the Constitution nor any of the 182 laws on the Gazette's list is here as text.
+- **The Constitution, and most Lao originals.** They are published as scans; the codes and most laws are here in the English translation their publishers give.
 - **Most decrees and other subordinate acts.** Only 11 of WIPO Lex's 26 entries are such acts; 8 WIPO Lex laws with no date and 2 rows of the Gazette's list with no usable date or number are left out. No case law.
 - **The day a law took effect.** Laws are dated by the date of the law or WIPO Lex's date, not by commencement.
 - **Most treaty actions.** Only treaties deposited with the UN Secretary-General and WIPO Lex's list; no bilateral or regional treaties, and no treaty text, reservations or declarations.
@@ -73,7 +73,9 @@ Each day's entries are credited to a record named for that day (`Catalogue-gazet
 
 | Source | Kind | Past versions | Notes |
 | --- | --- | --- | --- |
-| [Lao Official Gazette](https://laoofficialgazette.gov.la/) | List of all current laws (the sheet its home page links to) | yes, each law on the date of the law | Facts only: Lao title, number, dates and responsible body; read on 30 October 2026 |
+| [Lao Official Gazette](https://laoofficialgazette.gov.la/) | List of all current laws; PDFs of acts | yes, each act on its date | Catalogue facts read 30 October 2026; English PDFs (Civil Code, Penal Code, laws, decrees) read 26 November 2026 |
+| [Lao Trade Portal](https://www.laotradeportal.gov.la/) | Legal documents: Lao and English PDFs | yes, each act on its date | 687 laws, decrees, decisions, instructions, orders and regulations read 26 November 2026 (notices and policies left out) |
+| [National Assembly](https://na.gov.la/) | Law PDFs | | 371 PDFs read 26 November 2026, nearly all scans; not yet used |
 | [WIPO Lex](https://www.wipo.int/wipolex/en/members/profile/LA) | Catalogue of laws and treaties (CC BY 4.0) | yes, each entry on the date it records | 26 laws and 51 treaties: titles, dates and links; read on 30 October 2026 |
 | [United Nations Treaty Collection](https://treaties.un.org/) | Status pages of multilateral treaties deposited with the UN Secretary-General | yes, each action on its day | Facts only: treaty names and the dates of Laos's actions; read on 30 October 2026 |
 | [Wikidata](https://www.wikidata.org/wiki/Q819) | Open facts (CC0) | one snapshot | The legal-system facts |
