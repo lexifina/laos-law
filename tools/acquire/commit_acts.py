@@ -3,7 +3,7 @@ usage: python commit_acts.py <root> <repo>   (skips acts whose path already exis
 import json, os, sys, subprocess, re, calendar, datetime
 
 ROOT, REPO = sys.argv[1], sys.argv[2]
-corpus = json.load(open(os.path.join(ROOT, 'corpus.json'), encoding='utf8'))
+corpus = json.load(open(os.path.join(ROOT, sys.argv[3] if len(sys.argv) > 3 else 'corpus.json'), encoding='utf8'))
 existing_files = set(subprocess.run(['git', '-C', REPO, '-c', 'core.quotepath=off', 'ls-tree', '-r', '--name-only', 'HEAD'],
                                     capture_output=True, text=True, encoding='utf8').stdout.split('\n'))
 LANG_NAME = {'lo': 'Lao', 'en': 'English'}
@@ -35,13 +35,21 @@ def message(a):
     body.append('')
     for l, v in sorted(a['langs'].items()):
         what = 'Lao text' if l == 'lo' else 'English translation'
-        body.append(f"{what} from the text layer of the PDF published by the {v['source_name']}.")
+        if v.get('conv'):
+            body.append(f"{what} from the PDF published by the {v['source_name']}, whose text layer maps the letters of its "
+                        "legacy-encoded Lao font wrongly: the letters are read again through the cmap of the font embedded in "
+                        "the same PDF (tools/lao_font_fix.py; a deterministic glyph-to-Unicode mapping, not OCR).")
+        elif v.get('secondary'):
+            body.append(f"{what} from the text layer of the PDF published by {v['source_name']} (a secondary copy: "
+                        "no official copy of this text with a text layer was found).")
+        else:
+            body.append(f"{what} from the text layer of the PDF published by the {v['source_name']}.")
     body.append('')
     tr = [f"Law: {a.get('title_lo') or a.get('title_en')}", f"Kind: {a['kind']}", f"Enacted: {a['date']}"]
     if a.get('gazette_date'):
         tr.append(f"Published: {a['gazette_date']}")
-    tr += [f"In-force: {a['date']}",
-           'In-force-basis: date of the act as the source lists it; the source records no separate commencement day']
+    tr += [f"In-force: {a.get('in_force') or a['date']}",
+           'In-force-basis: ' + (a.get('in_force_basis') or 'date of the act as the source lists it; the source records no separate commencement day')]
     if a.get('number'):
         tr.append(f"Number: {a['number']}")
     if a.get('issuer'):
@@ -50,7 +58,15 @@ def message(a):
         tr.append(f"Source: {a['page']}")
     for l, v in sorted(a['langs'].items()):
         tr.append(f"Source-{l}: {v['source']}")
-        tr.append(f"Text-source-{l}: publisher PDF text layer" + (' (English translation)' if l == 'en' else ''))
+        if v.get('conv'):
+            tr.append(f"Text-source-{l}: legacy-font conversion of the publisher PDF text layer")
+        else:
+            tr.append(f"Text-source-{l}: publisher PDF text layer" + (' (English translation)' if l == 'en' else ''))
+    if any(v.get('conv') for v in a['langs'].values()):
+        tr.append('Text-source: legacy-font conversion')
+    for l, v in sorted(a['langs'].items()):
+        if v.get('secondary'):
+            tr.append(f"Source-status: secondary copy ({v['source_name']}, {v['source']})")
     tr.append('Language: ' + ', '.join(sorted(a['langs'])))
     return '\n'.join(body + tr) + '\n'
 
@@ -66,7 +82,7 @@ def main():
             langs = {l for l in a['langs'] if any(k.startswith(a['path'] + ('/en/' if l == 'en' else '/')) and ('/en/' in k) == (l == 'en') for k in new)}
             a = dict(a, files=new, langs={l: v for l, v in a['langs'].items() if l in langs} or a['langs'])
         todo.append(a)
-    todo.sort(key=lambda a: (a['date'], a['path']))
+    todo.sort(key=lambda a: (a.get('in_force') or a['date'], a['path']))
     if not todo:
         print('nothing to do')
         return
@@ -74,7 +90,7 @@ def main():
     w = p.stdin
     first = True
     for a in todo:
-        t = ts(a['date'])
+        t = ts(a.get('in_force') or a['date'])
         msg = message(a).encode('utf8')
         w.write(b'commit refs/heads/main\n')
         w.write(f"author {author(a)} {t} +0700\n".encode('utf8'))

@@ -2,6 +2,7 @@
 Text layers only: no OCR. usage: python make_corpus.py <root>"""
 import json, os, re, sys, glob, html, unicodedata
 import pymupdf
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 ROOT = sys.argv[1]
 RAW = os.path.join(ROOT, 'raw')
@@ -43,6 +44,39 @@ def _pdf_text(path):
     except Exception:
         return None, 0
     return '\n'.join(p.get_text() for p in d), d.page_count
+
+
+def classify_fix(path, t, pages):
+    """classify_text, and for a Lao PDF whose text layer is broken by a legacy font map, the deterministic repair of
+    lao_font_fix (the embedded fonts' own cmaps); accepted only when every Lao glyph of the repaired fonts is accounted
+    for, no pre-Unicode font text is left, and the repaired text classifies as clean Lao."""
+    kind, q = classify_text(t, pages)
+    if kind != 'lo-broken':
+        return kind, q, t, False
+    import hashlib, contextlib, io
+    h = os.path.join(CACHE, hashlib.sha1((path + '#fontfix2').encode('utf8')).hexdigest() + '.json')
+    if os.path.exists(h):
+        r = json.load(open(h, encoding='utf8'))
+    else:
+        import lao_font_fix as LFF
+        try:
+            with contextlib.redirect_stderr(io.StringIO()):
+                d, st = LFF.fix_pdf(path)
+                t2 = '\n'.join(pg.get_text() for pg in d)
+            k2, q2 = classify_text(t2, pages)
+            ok = (k2 == 'lo' and st['fonts_fixed'] > 0 and st['lao_glyphs'] == st['lao_resolved']
+                  and st['legacy_unresolved_chars'] == 0)
+            r = dict(ok=ok, text=t2 if ok else '', q=q2, stats={k: v for k, v in st.items() if k != 'unresolved_top'})
+        except Exception as e:
+            r = dict(ok=False, text='', q={}, stats=dict(error=str(e)))
+        json.dump(r, open(h, 'w', encoding='utf8'), ensure_ascii=False)
+    FIXLOG[path] = dict(ok=r['ok'], **r['stats'])
+    if r['ok']:
+        return 'lo', r['q'], r['text'], True
+    return kind, q, t, False
+
+
+FIXLOG = {}
 
 
 def classify_text(t, pages):
@@ -196,13 +230,13 @@ def main():
     held = []
     cls_log = {}
 
-    def add(key, meta, lang, text, src_url, src_name):
+    def add(key, meta, lang, text, src_url, src_name, conv=False):
         a = acts.setdefault(key, dict(meta, texts={}))
         for k, v in meta.items():
             if not a.get(k) and v:
                 a[k] = v
         if lang not in a['texts']:
-            a['texts'][lang] = dict(text=text, source=src_url, source_name=src_name)
+            a['texts'][lang] = dict(text=text, source=src_url, source_name=src_name, conv=conv)
 
     # --- Trade Portal
     ltp = json.load(open(os.path.join(RAW, 'ltp_list.json'), encoding='utf8'))
@@ -226,14 +260,14 @@ def main():
             t, pages = pdf_text(os.path.join(fdir, f))
             if t is None:
                 continue
-            kind, q = classify_text(t, pages)
+            kind, q, t, conv = classify_fix(os.path.join(fdir, f), t, pages)
             cls_log[f'ltp/{d["id"]}/{f}'] = dict(kind=kind, **q)
             if kind in ('en', 'lo') and kind not in got:
                 got.add(kind)
                 if kind == 'en' and not meta['number']:
                     meta['number'] = en_number(t)
                 key = (TYPE_FOLDER[d['type']][0], date, meta['number'] or '')
-                add(key, meta, kind, clean_lines(t), 'https://www.laotradeportal.gov.la/upload/files/' + f, 'Lao Trade Portal')
+                add(key, meta, kind, clean_lines(t), 'https://www.laotradeportal.gov.la/upload/files/' + f, 'Lao Trade Portal', conv)
         if not got:
             held.append(dict(source='ltp', id=d['id'], title=d['title'], type=d['type'], date=date,
                              reason='no usable text layer (scan, legacy-font or broken Lao glyph map)'))
@@ -259,7 +293,7 @@ def main():
             t, pages = pdf_text(os.path.join(fdir, f))
             if t is None:
                 continue
-            kind, q = classify_text(t, pages)
+            kind, q, t, conv = classify_fix(os.path.join(fdir, f), t, pages)
             cls_log[f'gz/{o["id"]}/{f}'] = dict(kind=kind, **q)
             if kind in ('en', 'lo') and kind not in got:
                 got.add(kind)
@@ -269,7 +303,7 @@ def main():
                     meta['title_en'] = re.sub(r'^(en|lo)__', '', f)[:-4]
                 folder = TYPE_FOLDER[o['type']][0]
                 key = (folder, date, meta['number'] or '') if folder != 'codes' else (folder, CODE_SLUG[o['type']], '')
-                add(key, meta, kind, clean_lines(t), 'https://laoofficialgazette.gov.la/kcfinder/upload/files/' + re.sub(r'^(en|lo)__', '', f), 'Lao Official Gazette')
+                add(key, meta, kind, clean_lines(t), 'https://laoofficialgazette.gov.la/kcfinder/upload/files/' + re.sub(r'^(en|lo)__', '', f), 'Lao Official Gazette', conv)
         if not got and o['type'] in ('ລັດຖະທໍາມະນູນ', 'ປະມວນກົດໝາຍ ແພ່ງ', 'ປະມວນກົດໝາຍ ອາຍາ'):
             held.append(dict(source='gazette', id=o['id'], title=o['title'], type=o['type'], date=date,
                              reason='scan without a text layer'))
@@ -291,7 +325,7 @@ def main():
         t, pages = pdf_text(f)
         if t is None:
             continue
-        kind, q = classify_text(t, pages)
+        kind, q, t, conv = classify_fix(f, t, pages)
         cls_log[f'na/{x["id"]}'] = dict(kind=kind, **q)
         if kind not in ('lo', 'en'):
             continue
@@ -314,7 +348,7 @@ def main():
             meta['number'] = en_number(t)
         match = [k for k, a in acts.items() if k[0] == 'laws' and k[1] == date]
         key = match[0] if len(match) == 1 else ('laws', date, meta['number'] or '')
-        add(key, meta, kind, clean_lines(t), x['url'], 'National Assembly')
+        add(key, meta, kind, clean_lines(t), x['url'], 'National Assembly', conv)
 
     # --- split, assign paths
     out = []
@@ -345,20 +379,22 @@ def main():
                 sub = 'en/'
             if sp is None:
                 files[f'{base}/{sub}text.md'] = tx['text'] + '\n'
-                langs[lang] = dict(articles=0, source=tx['source'], source_name=tx['source_name'])
+                langs[lang] = dict(articles=0, source=tx['source'], source_name=tx['source_name'], conv=tx.get('conv', False))
                 continue
             pre, arts = sp
             if pre:
                 files[f'{base}/{sub}preamble.md'] = pre + '\n'
             for n, body in arts:
                 files[f'{base}/{sub}article-{n:03d}.md'] = body + '\n'
-            langs[lang] = dict(articles=len(arts), source=tx['source'], source_name=tx['source_name'])
+            langs[lang] = dict(articles=len(arts), source=tx['source'], source_name=tx['source_name'], conv=tx.get('conv', False))
         out.append(dict(path=base, kind=kind, type_lo=a['type'], date=a['date'], number=a.get('number'),
                         title_lo=a.get('title_lo'), title_en=a.get('title_en'), issuer=a.get('issuer') or a.get('agency'),
                         gazette_date=a.get('gazette_date'), page=a.get('page'), langs=langs, files=files))
     json.dump(out, open(os.path.join(ROOT, 'corpus.json'), 'w', encoding='utf8'), ensure_ascii=False)
     json.dump(held, open(os.path.join(ROOT, 'held.json'), 'w', encoding='utf8'), ensure_ascii=False, indent=1)
     json.dump(cls_log, open(os.path.join(ROOT, 'classify_text.json'), 'w', encoding='utf8'), ensure_ascii=False, indent=0)
+    json.dump(FIXLOG, open(os.path.join(ROOT, 'fontfix.json'), 'w', encoding='utf8'), ensure_ascii=False, indent=0)
+    print('legacy-font conversions accepted', sum(1 for v in FIXLOG.values() if v['ok']), 'of', len(FIXLOG))
     from collections import Counter
     print('acts', len(out), 'held', len(held))
     print(Counter(a['path'].split('/')[0] for a in out))

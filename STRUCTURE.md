@@ -34,4 +34,6 @@ One commit per act version, dated noon Asia/Vientiane on the act's date (the dat
 
 ## Text
 
-Only text layers published by the sources are taken. Scanned PDFs without a text layer are not OCR'd; they are listed in `data/held.csv`. Lao PDFs whose text layer is broken (legacy non-Unicode fonts, or Unicode fonts whose glyph map drops or shifts vowel marks) are held the same way, because their text is not a faithful copy.
+Only text layers published by the sources are taken. Scanned PDFs without a text layer are not OCR'd; they are listed in `data/held.csv`. Lao PDFs whose text layer is broken (legacy non-Unicode fonts, or Unicode fonts whose glyph map drops or shifts vowel marks) are held the same way, because their text is not a faithful copy, unless the fonts embedded in the PDF account for every Lao glyph: then each glyph is read through the embedded font's own cmap (`tools/acquire/lao_font_fix.py`, a fixed glyph-to-Unicode mapping, not OCR), and the commit carries `Text-source: legacy-font conversion`.
+
+Where no official publisher gives a text layer, a secondary copy may be used (so far English translations from WIPO Lex, and the 2015 Constitution from the Constitute Project via WIPO Lex); its commit carries `Source-status: secondary copy (<source>, <URL>)`. An official copy of the same version always wins.

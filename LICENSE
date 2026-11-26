@@ -5,6 +5,10 @@ The catalogue-gazette facts (Lao titles, numbers, dates, responsible bodies) com
 
 The text of the acts in codes/, laws/, decrees/, presidential-edicts/, decisions/, instructions/, orders/ and regulations/ is copied from PDFs published by the Lao Official Gazette (https://laoofficialgazette.gov.la/, Ministry of Justice), the National Assembly (https://na.gov.la/) and the Lao Trade Portal (https://www.laotradeportal.gov.la/, Ministry of Industry and Commerce), retrieved 26 November 2026. These are official legislative and administrative texts of the Lao PDR and the translations published with them; the Lao Law on Intellectual Property does not give copyright protection to official texts of a legislative, administrative or judicial nature or to their official translations. Some English translations are marked by their publisher as unofficial; they are copied as published, and their publishers' rights in them, if any, are not waived by this repository.
 
+Thirteen English translations are secondary copies from WIPO Lex (https://www.wipo.int/wipolex/, World Intellectual Property Organization; WIPO Lex content is published under CC BY 4.0, https://www.wipo.int/web/terms-of-use; WIPO does not endorse this repository), retrieved 26 November 2026. One of them, the Constitution of 1991 as amended in 2015, is the Constitute Project's text (constituteproject.org, from the Comparative Constitutions Project; translated by Khamphaeng Phochanthilath for the research project "Constitutional Pluralism in Southeast Asia" of the Centre for Asian Legal Studies, National University of Singapore), reused for non-commercial purposes with this attribution under the Constitute Project's terms; its rights are not waived by this repository.
+
+Lao text marked `Text-source: legacy-font conversion` is the publisher's own PDF text, read through the cmap of the font embedded in that PDF; no text was added or corrected.
+
 The legal-system facts are from Wikidata (https://www.wikidata.org/), released under CC0 1.0 Universal.
 
 Lexifina's own contributions (the arrangement of the history, the commit messages, the tables and the
