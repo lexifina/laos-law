@@ -5,6 +5,7 @@ sys.stdout.reconfigure(encoding='utf-8')
 ROOT, REPO = sys.argv[1], sys.argv[2]
 acts = json.load(open(os.path.join(ROOT, 'corpus.json'), encoding='utf8'))
 acts += json.load(open(os.path.join(ROOT, 'wipo_corpus.json'), encoding='utf8'))
+acts += json.load(open(os.path.join(ROOT, 'ws_corpus.json'), encoding='utf8'))
 held = json.load(open(os.path.join(ROOT, 'held.json'), encoding='utf8'))
 files = set(subprocess.run(['git', '-C', REPO, '-c', 'core.quotepath=off', 'ls-tree', '-r', '--name-only', 'HEAD'],
                            capture_output=True, text=True, encoding='utf8').stdout.split('\n'))

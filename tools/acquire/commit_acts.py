@@ -35,7 +35,9 @@ def message(a):
     body.append('')
     for l, v in sorted(a['langs'].items()):
         what = 'Lao text' if l == 'lo' else 'English translation'
-        if v.get('conv'):
+        if v.get('body'):
+            body.append(v['body'])
+        elif v.get('conv'):
             body.append(f"{what} from the PDF published by the {v['source_name']}, whose text layer maps the letters of its "
                         "legacy-encoded Lao font wrongly: the letters are read again through the cmap of the font embedded in "
                         "the same PDF (tools/lao_font_fix.py; a deterministic glyph-to-Unicode mapping, not OCR).")
@@ -58,7 +60,9 @@ def message(a):
         tr.append(f"Source: {a['page']}")
     for l, v in sorted(a['langs'].items()):
         tr.append(f"Source-{l}: {v['source']}")
-        if v.get('conv'):
+        if v.get('text_source'):
+            tr.append(f"Text-source-{l}: {v['text_source']}")
+        elif v.get('conv'):
             tr.append(f"Text-source-{l}: legacy-font conversion of the publisher PDF text layer")
         else:
             tr.append(f"Text-source-{l}: publisher PDF text layer" + (' (English translation)' if l == 'en' else ''))
