@@ -6,7 +6,26 @@ ROOT, REPO = sys.argv[1], sys.argv[2]
 acts = json.load(open(os.path.join(ROOT, 'corpus.json'), encoding='utf8'))
 acts += json.load(open(os.path.join(ROOT, 'wipo_corpus.json'), encoding='utf8'))
 acts += json.load(open(os.path.join(ROOT, 'ws_corpus.json'), encoding='utf8'))
+for extra in ('faolex_corpus.json', 'bol_corpus.json', 'simple_corpus.json'):
+    if os.path.exists(os.path.join(ROOT, extra)):
+        acts += json.load(open(os.path.join(ROOT, extra), encoding='utf8'))
+# one row per act folder: languages from several sources are merged
+_m = {}
+for a in acts:
+    if a['path'] in _m:
+        b = _m[a['path']]
+        b['langs'] = {**a['langs'], **b['langs']}
+        b['files'] = {**a['files'], **b['files']}
+    else:
+        _m[a['path']] = dict(a, langs=dict(a['langs']), files=dict(a['files']))
+acts = list(_m.values())
 held = json.load(open(os.path.join(ROOT, 'held.json'), encoding='utf8'))
+for extra, src in (('faolex_held.json', 'faolex'), ('bol_held.json', 'bol'), ('simple_held.json', 'other')):
+    if os.path.exists(os.path.join(ROOT, extra)):
+        for h in json.load(open(os.path.join(ROOT, extra), encoding='utf8')):
+            if any(k in h[-1] for k in ('already held', 'already on record', 'path correction', 'not a kind', 'promulgating decree', 'second FAOLEX')):
+                continue
+            held.append(dict(source=src, id=h[0], title=h[1], reason=h[2]))
 files = set(subprocess.run(['git', '-C', REPO, '-c', 'core.quotepath=off', 'ls-tree', '-r', '--name-only', 'HEAD'],
                            capture_output=True, text=True, encoding='utf8').stdout.split('\n'))
 acts = [a for a in acts if any(f in files for f in a['files'])]

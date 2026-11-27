@@ -6,7 +6,7 @@ ROOT, REPO = sys.argv[1], sys.argv[2]
 corpus = json.load(open(os.path.join(ROOT, sys.argv[3] if len(sys.argv) > 3 else 'corpus.json'), encoding='utf8'))
 existing_files = set(subprocess.run(['git', '-C', REPO, '-c', 'core.quotepath=off', 'ls-tree', '-r', '--name-only', 'HEAD'],
                                     capture_output=True, text=True, encoding='utf8').stdout.split('\n'))
-LANG_NAME = {'lo': 'Lao', 'en': 'English'}
+LANG_NAME = {'lo': 'Lao', 'en': 'English', 'fr': 'French'}
 
 
 def ts(date):
@@ -27,6 +27,8 @@ def message(a):
     for l, v in sorted(a['langs'].items()):
         parts.append(f"{v['articles']} articles ({LANG_NAME[l]})" if v['articles'] else f"whole text ({LANG_NAME[l]})")
     subj = f"{a['path']}: {', '.join(parts)}"
+    if a.get('stamp'):
+        subj += f" (in force {a.get('in_force') or a['date']}; stamped {a['stamp']})"
     body = [subj, '']
     if a.get('title_lo'):
         body.append(a['title_lo'])
@@ -34,7 +36,7 @@ def message(a):
         body.append(a['title_en'])
     body.append('')
     for l, v in sorted(a['langs'].items()):
-        what = 'Lao text' if l == 'lo' else 'English translation'
+        what = {'lo': 'Lao text', 'en': 'English translation', 'fr': 'French text'}[l]
         if v.get('body'):
             body.append(v['body'])
         elif v.get('conv'):
@@ -65,9 +67,11 @@ def message(a):
         elif v.get('conv'):
             tr.append(f"Text-source-{l}: legacy-font conversion of the publisher PDF text layer")
         else:
-            tr.append(f"Text-source-{l}: publisher PDF text layer" + (' (English translation)' if l == 'en' else ''))
+            tr.append(f"Text-source-{l}: publisher PDF text layer" + (' (English translation)' if l == 'en' else ' (French text)' if l == 'fr' else ''))
     if any(v.get('conv') for v in a['langs'].values()):
         tr.append('Text-source: legacy-font conversion')
+    elif any((v.get('text_source') or '').startswith('publisher OCR') for v in a['langs'].values()):
+        tr.append('Text-source: publisher OCR')
     for l, v in sorted(a['langs'].items()):
         if v.get('secondary'):
             tr.append(f"Source-status: secondary copy ({v['source_name']}, {v['source']})")
@@ -83,10 +87,10 @@ def main():
             continue
         if len(new) < len(a['files']):
             # an act already on record gains a text in another language: commit only the new files
-            langs = {l for l in a['langs'] if any(k.startswith(a['path'] + ('/en/' if l == 'en' else '/')) and ('/en/' in k) == (l == 'en') for k in new)}
+            langs = {l for l in a['langs'] if any(k.startswith(a['path'] + ('/' + l + '/' if l != 'lo' else '/')) and (l != 'lo' or not re.search(r'/(en|fr)/', k)) for k in new)}
             a = dict(a, files=new, langs={l: v for l, v in a['langs'].items() if l in langs} or a['langs'])
         todo.append(a)
-    todo.sort(key=lambda a: (a.get('in_force') or a['date'], a['path']))
+    todo.sort(key=lambda a: (a.get('stamp') or a.get('in_force') or a['date'], a['path']))
     if not todo:
         print('nothing to do')
         return
@@ -94,7 +98,7 @@ def main():
     w = p.stdin
     first = True
     for a in todo:
-        t = ts(a.get('in_force') or a['date'])
+        t = ts(a.get('stamp') or a.get('in_force') or a['date'])
         msg = message(a).encode('utf8')
         w.write(b'commit refs/heads/main\n')
         w.write(f"author {author(a)} {t} +0700\n".encode('utf8'))

@@ -1,0 +1,8 @@
+[
+ {"src": "laws/2014/181-standards", "dst": null, "why": "This is the Lao text of the Law on Standards (Amended), No. 49/NA of 18 July 2014, filed by mistake under the number of its promulgating presidential decree (No. 181/PR); the same Lao text is already on record at laws/2014/49-standard-law-dated-18th-july."},
+ {"src": "laws/2019/06-17-tax-administration-pr", "dst": null, "why": "This is the Lao text of the Law on Tax Administration (Amended) of 17 June 2019, filed by mistake under its promulgating presidential decree; the same law's Lao text is already on record at laws/2019/66-tax-administration-law-date-june."},
+ {"src": "laws/2013/172-food", "dst": "laws/2013/33-law-food-dated-july", "why": "This is the Lao text of the Law on Food (Amended), No. 33/NA, filed by mistake under the number of its promulgating presidential decree (No. 172/PR); it belongs beside the English translation of the same law."},
+ {"src": "laws/2024/124-investment-promotion", "dst": "laws/2024/62-investment-promotion", "why": "The law is No. 62 on Investment Promotion; 124/PR is the number of its promulgating presidential decree."},
+ {"src": "laws/2024/125-tourism", "dst": "laws/2024/131-tourism", "why": "The law is No. 131/NA on Tourism (Amended); 125/PR is the number of its promulgating presidential decree."},
+ {"src": "laws/2025/013-development-protection-women", "dst": "laws/2025/72-development-protection-women", "why": "The law is No. 72 on the Development and Protection of Women; 013/PR is the number of its promulgating presidential decree."}
+]

@@ -209,14 +209,44 @@ for f in sorted(glob.glob(os.path.join(ROOT, 'raw', 'wikisource', '*.json'))):
     date = f'{m.group(3)}-{m.group(2)}-{m.group(1)}'
     name = title[:m.start()].strip()
     folder, kind = kind_of(name)
-    if folder in (None, 'constitution'):
+    const_gz = [o for o in gz if folder == 'constitution' and ns['TYPE_FOLDER'].get(o['type'], ('',))[0] == 'constitution'
+                and ns['dmy'](o['date']) == date]
+    if folder is None or (folder == 'constitution' and not const_gz):
         hold('not a law, decree or edict' if folder is None else 'Constitution: dated revisions need a check by hand', date=date); continue
     text = clean_wiki(p['text'])
+    if folder == 'constitution':
+        # checked 2026-11-27: the page title's day is the day the Lao Official Gazette lists for this revision
+        base = f'constitution/{date[:4]}'
+        sp = split_lao(text)
+        files = {}
+        if sp is None:
+            files[f'{base}/text.md'] = text + '\n'; n = 0
+        else:
+            pre, arts = sp
+            if pre:
+                files[f'{base}/preamble.md'] = pre + '\n'
+            for k2, body in arts:
+                files[f'{base}/article-{k2:03d}.md'] = body + '\n'
+            n = len(arts)
+        g0 = const_gz[0]
+        out.append(dict(path=base, kind='constitution', type_lo='', date=date, number=ns['lao_number'](g0['title']),
+                        title_lo=g0['title'], title_en=None, issuer=None, gazette_date=ns['dmy'](g0['gazette']),
+                        page=f"https://laoofficialgazette.gov.la/index.php?r=site/display&id={g0['id']}",
+                        in_force_basis=('the day the Lao Official Gazette lists for this revision of the Constitution, '
+                                        'which the Lao Wikisource page title also gives'),
+                        langs={'lo': dict(articles=n, source=url, source_name='Lao Wikisource', secondary=True,
+                                          text_source='Lao Wikisource transcription (wiki markup and the page outline removed; text otherwise unchanged)',
+                                          body='Lao text from the Lao Wikisource transcription of the Constitution, a secondary copy: '
+                                               'the official copies (Lao Official Gazette, National Assembly) are scans with no text '
+                                               'layer. The transcription may differ from the official text.')},
+                        files=files))
+        print(base, date, n, 'articles (Constitution)')
+        continue
     # the page's own heading line repeats the title with its date: it is Wikisource's, not the law's
     body_only = '\n'.join(ln for ln in text.split('\n') if not ln.rstrip().endswith(m.group(0).strip()))
     basis = 'the date of the act as its own text states it; the source records no separate commencement day'
     if date not in stated_dates(body_only):
-        # approved by Alan 2026-11-26: date by the page heading when the law text states no date, provided the
+        # approved 2026-11-26: date by the page heading when the law text states no date, provided the
         # heading's date agrees with the page title and nothing (the text's own dates, the Gazette list) conflicts
         heads = [f'{int(c):04d}-{int(b):02d}-{int(a):02d}' for a, b, c in
                  re.findall(r'(?m)^[.\s]*\S[^\n]*?(\d{1,2})-(\d{1,2})-(\d{4})\s*$', nfc(p['text'])[:600])]
